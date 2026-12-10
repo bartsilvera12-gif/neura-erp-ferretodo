@@ -98,7 +98,8 @@ async function fallbackVentasPg(
     const t = quoteSchemaTable(schema, "ventas");
     if (range) {
       const { rows } = await pool.query(
-        `SELECT * FROM ${t} WHERE empresa_id = $1::uuid AND fecha >= $2::date AND fecha <= $3::date`,
+        // fecha es timestamptz: `<= date` dejaba afuera todo el día final (00:00). Usamos < día siguiente.
+        `SELECT * FROM ${t} WHERE empresa_id = $1::uuid AND fecha >= $2::date AND fecha < ($3::timestamptz::date + 1)`,
         [empresaId, range.desde, range.hasta]
       );
       return rows;

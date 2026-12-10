@@ -194,6 +194,20 @@ export interface DashboardData {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /** Timestamps (created_at, etc.): mantener ISO de Supabase sin recomputar UTC desde date-only. */
+/**
+ * `ventas.fecha` es timestamptz (UTC). Para el día calendario hay que pasarlo a hora de
+ * Paraguay (UTC-3); si no, las ventas de la tarde-noche caen en el día siguiente.
+ */
+function fechaVentaPY(v: string | null | undefined): string {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return toCalendarDateStr(s);
+  const p = new Date(d.getTime() - 3 * 60 * 60 * 1000);
+  return `${p.getUTCFullYear()}-${String(p.getUTCMonth() + 1).padStart(2, "0")}-${String(p.getUTCDate()).padStart(2, "0")}`;
+}
+
 function toIsoTimestampStr(v: string | null | undefined): string {
   if (!v) return "";
   const s = String(v).trim();
@@ -478,7 +492,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         tipo_venta: (r.tipo_venta as string) ?? "CONTADO",
         moneda: (r.moneda as string) ?? "GS",
         tipo_cambio: Number(r.tipo_cambio) ?? 1,
-        fecha: toCalendarDateStr(r.fecha as string) || toIsoTimestampStr(r.fecha as string),
+        fecha: fechaVentaPY(r.fecha as string),
       };
     });
 
