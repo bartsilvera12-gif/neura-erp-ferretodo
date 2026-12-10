@@ -170,6 +170,29 @@ type TableKey =
  * se respondía 400 y el dashboard quedaba **entero** vacío (incluido financiero con facturas/pagos válidos).
  * Ahora: se devuelven arrays por tabla; errores PostgREST van en `query_errors` sin tumbar el resto.
  */
+/**
+ * PostgREST corta cada respuesta en 1000 filas (sin orden, quedaban afuera las ventas más
+ * recientes). Trae todas las páginas con orden estable por `id`.
+ */
+async function fetchAllPages(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  build: () => any
+): Promise<{ data: unknown[] | null; error: { message: string } | null }> {
+  const PAGE = 1000;
+  const all: unknown[] = [];
+  for (let from = 0; from < 200000; from += PAGE) {
+    const res = (await build().order("id", { ascending: true }).range(from, from + PAGE - 1)) as {
+      data: unknown[] | null;
+      error: { message: string } | null;
+    };
+    if (res.error) return { data: null, error: res.error };
+    const rows = res.data ?? [];
+    all.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return { data: all, error: null };
+}
+
 function pickRows<T>(
   key: TableKey,
   result: { data: T[] | null; error: { message: string } | null },
@@ -278,7 +301,7 @@ export async function GET(request: NextRequest) {
       buildPagosQ(),
       buildTipificacionesQ(),
       supabase.from("productos").select("*").eq("empresa_id", empresaId).eq("activo", true),
-      buildVentasQ(),
+      fetchAllPages(buildVentasQ),
       ventasItemsParalelo,
       buildComprasQ(),
       buildGastosQ(),
@@ -336,12 +359,22 @@ export async function GET(request: NextRequest) {
       if (ventaIds.length === 0) {
         ventasItemsRows = [];
       } else {
-        const itemsRes = await supabase
-          .from("ventas_items")
-          .select("*")
-          .eq("empresa_id", empresaId)
-          .in("venta_id", ventaIds);
-        ventasItemsRows = pickRows("ventas_items", itemsRes, queryErrors);
+        // Por tandas de ids (URL corta) y paginado (límite de 1000 filas por respuesta).
+        const itemsAcc: unknown[] = [];
+        let itemsError: { message: string } | null = null;
+        for (let i = 0; i < ventaIds.length && !itemsError; i += 100) {
+          const chunk = ventaIds.slice(i, i + 100);
+          const r = await fetchAllPages(() =>
+            supabase.from("ventas_items").select("*").eq("empresa_id", empresaId).in("venta_id", chunk)
+          );
+          if (r.error) itemsError = r.error;
+          else itemsAcc.push(...(r.data ?? []));
+        }
+        ventasItemsRows = pickRows(
+          "ventas_items",
+          itemsError ? { data: null, error: itemsError } : { data: itemsAcc, error: null },
+          queryErrors
+        );
         if ((ventasItemsRows.length === 0 && queryErrors.ventas_items) || (usarPg && ventasItemsRows.length === 0)) {
           ventasItemsRows = await fallbackVentasItemsPg(dataSchema, empresaId, ventaIds);
           if (ventasItemsRows.length > 0) delete queryErrors.ventas_items;
