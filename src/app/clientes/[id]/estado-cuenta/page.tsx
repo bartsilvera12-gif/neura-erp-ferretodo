@@ -142,6 +142,15 @@ export default function EstadoCuentaPage() {
             <p className="text-gray-600">{cliente.nombre}{cliente.ruc ? ` · ${cliente.ruc}` : ""}</p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={`/api/clientes/${id}/estado-cuenta/detalle${seleccionadas.length > 0 ? `?ids=${seleccionadas.map((m) => m.id).join(",")}` : ""}`}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#4FAEB2] bg-white px-3 py-2 text-sm font-medium text-[#3F8E91] hover:bg-slate-50"
+        >
+          <Download className="h-4 w-4" /> Imprimir detalle{seleccionadas.length > 0 ? ` (${seleccionadas.length})` : ""}
+        </a>
         <a
           href={`/api/clientes/${id}/estado-cuenta/pdf?auto=1`}
           target="_blank"
@@ -150,6 +159,7 @@ export default function EstadoCuentaPage() {
         >
           <Download className="h-4 w-4" /> Descargar estado de cuenta
         </a>
+        </div>
       </div>
 
       {error && <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">{error}</div>}
@@ -314,6 +324,7 @@ export default function EstadoCuentaPage() {
         open={cobrandoMulti}
         cuentas={seleccionadas.map((m) => ({ id: m.id, numero_venta: m.numero_venta, fecha_emision: m.fecha_emision, saldo: m.saldo }))}
         clienteNombre={cliente?.nombre ?? null}
+        clienteId={id}
         onClose={() => { setCobrandoMulti(false); setSeleccion(new Set()); }}
         onExito={async () => { setToast("Cobro registrado"); setTimeout(() => setToast(null), 2800); await cargar(); }}
       />

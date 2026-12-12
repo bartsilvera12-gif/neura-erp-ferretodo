@@ -32,11 +32,13 @@ export function CobrarMultipleModal({
   open,
   cuentas,
   clienteNombre,
+  clienteId,
   onClose,
   onExito,
 }: {
   open: boolean;
   cuentas: CuentaMulti[];
+  clienteId?: string | null;
   clienteNombre?: string | null;
   onClose: () => void;
   onExito: () => void | Promise<void>;
@@ -202,6 +204,16 @@ export function CobrarMultipleModal({
             </div>
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-200 px-5 py-4">
               <button onClick={onClose} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">Cancelar</button>
+              {clienteId && (
+                <a
+                  href={`/api/clientes/${clienteId}/estado-cuenta/detalle?ids=${cuentas.map((c) => c.id).join(",")}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center justify-center rounded-md border border-[#4FAEB2] bg-white px-4 py-2 text-sm font-medium text-[#3F8E91] hover:bg-slate-50"
+                >
+                  Imprimir detalle
+                </a>
+              )}
               <button onClick={confirmar} disabled={guardando} className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#4FAEB2] px-5 py-2 text-sm font-medium text-white hover:bg-[#3F8E91] disabled:opacity-50">
                 {guardando ? <><Loader2 className="h-4 w-4 animate-spin" /> Guardando…</> : "Confirmar cobro y emitir recibo"}
               </button>
