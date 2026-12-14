@@ -9,7 +9,7 @@ import MobileFab from "@/components/ui/MobileFab";
 import { getClientes, clienteNombre } from "@/lib/clientes/storage";
 import { productoMatchesQuery } from "@/lib/productos/token-search";
 import type { Cliente } from "@/lib/clientes/types";
-import { etiquetaVisibleTipoServicio, type ClienteTipoServicioRow } from "@/lib/clientes/tipo-servicio-catalogo";
+import { type ClienteTipoServicioRow } from "@/lib/clientes/tipo-servicio-catalogo";
 import { filasTiposDesdeSistemaEstatico, fetchTiposFormCliente } from "@/lib/clientes/fetch-tipos-servicio-form";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -129,7 +129,7 @@ function VendedorResponsableCell({ cliente }: { cliente: Cliente }) {
   return <span className="text-slate-400">Sin asignar</span>;
 }
 
-function buildClienteColumns(mapNombreTipo: Record<string, string>): ClienteColumnDef[] {
+function buildClienteColumns(_mapNombreTipo: Record<string, string>): ClienteColumnDef[] {
   const th = "text-left text-xs font-semibold text-slate-600 px-5 py-3 whitespace-nowrap";
   const td = "px-5 py-3.5";
   return [
@@ -194,34 +194,12 @@ function buildClienteColumns(mapNombreTipo: Record<string, string>): ClienteColu
       render: (c) => c.telefono ?? "—",
     },
     {
-      key: "plan_activo",
-      label: "Plan activo",
-      visibleDefault: true,
-      headerClassName: th,
-      className: td,
-      render: (c) => c.plan_activo ? (
-        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 whitespace-nowrap">
-          {c.plan_activo}
-        </span>
-      ) : (
-        <span className="text-xs text-gray-400 whitespace-nowrap">Sin suscripción</span>
-      ),
-    },
-    {
       key: "origen",
       label: "Origen",
       visibleDefault: true,
       headerClassName: th,
       className: td,
       render: (c) => <BadgeOrigen origen={c.origen} />,
-    },
-    {
-      key: "tipo_servicio",
-      label: "Tipo servicio",
-      visibleDefault: true,
-      headerClassName: th,
-      className: `${td} text-xs text-gray-600 whitespace-nowrap`,
-      render: (c) => etiquetaVisibleTipoServicio(c.tipo_servicio_cliente ?? null, mapNombreTipo),
     },
     {
       key: "estado",
@@ -334,15 +312,6 @@ export default function ClientesPage() {
     }
   }, [visibleColumnKeys, columnasInicializadas]);
 
-  const slugsExtraFiltro = useMemo(() => {
-    const known = new Set(filasTipoCatalogo.map((f) => f.slug));
-    const u = new Set<string>();
-    for (const c of clientes) {
-      const t = (c.tipo_servicio_cliente ?? "").trim();
-      if (t && !known.has(t)) u.add(t);
-    }
-    return Array.from(u).sort();
-  }, [clientes, filasTipoCatalogo]);
 
   useEffect(() => {
     if (searchParams?.get("baja_ok") === "1") {
@@ -462,21 +431,6 @@ export default function ClientesPage() {
             { value: "CRM", label: "CRM" },
             { value: "VENTA", label: "Venta" },
             { value: "MANUAL", label: "Manual" },
-          ]}
-        />
-        <FancySelect
-          value={filtroTipoServicio}
-          onChange={(v) => setFiltroTipoServicio(v)}
-          ariaLabel="Filtrar por tipo de servicio"
-          className="w-44"
-          size="sm"
-          options={[
-            { value: "", label: "Tipo servicio" },
-            ...filasTipoCatalogo.map((t) => ({ value: t.slug, label: t.nombre })),
-            ...slugsExtraFiltro.map((slug) => ({
-              value: slug,
-              label: etiquetaVisibleTipoServicio(slug, mapNombreTipo),
-            })),
           ]}
         />
         {hayFiltros && (
