@@ -69,6 +69,8 @@ export default function EstadoCuentaPage() {
   const [reciboBusy, setReciboBusy] = useState<string | null>(null);
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [cobrandoMulti, setCobrandoMulti] = useState(false);
+  const [repPagadas, setRepPagadas] = useState(false);
+  const [repProductos, setRepProductos] = useState(true);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -143,8 +145,18 @@ export default function EstadoCuentaPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+          <input type="checkbox" checked={repPagadas} onChange={(e) => setRepPagadas(e.target.checked)} /> Incluir cuentas pagadas
+        </label>
+        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+          <input type="checkbox" checked={repProductos} onChange={(e) => setRepProductos(e.target.checked)} /> Con detalle de productos
+        </label>
         <a
-          href={`/api/clientes/${id}/estado-cuenta/detalle${seleccionadas.length > 0 ? `?ids=${seleccionadas.map((m) => m.id).join(",")}` : ""}`}
+          href={`/api/clientes/${id}/estado-cuenta/detalle?${[
+            seleccionadas.length > 0 ? `ids=${seleccionadas.map((m) => m.id).join(",")}` : "",
+            repPagadas ? "pagadas=1" : "",
+            repProductos ? "" : "productos=0",
+          ].filter(Boolean).join("&")}`}
           target="_blank"
           rel="noopener"
           className="inline-flex items-center gap-1.5 rounded-lg border border-[#4FAEB2] bg-white px-3 py-2 text-sm font-medium text-[#3F8E91] hover:bg-slate-50"

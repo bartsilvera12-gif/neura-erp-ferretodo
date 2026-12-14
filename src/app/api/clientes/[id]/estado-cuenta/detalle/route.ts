@@ -27,6 +27,8 @@ export async function GET(request: NextRequest, ctxParams: { params: Promise<{ i
   const { id } = await ctxParams.params;
   const sp = new URL(request.url).searchParams;
   const auto = sp.get("auto") !== "0";
+  const incluirPagadas = sp.get("pagadas") === "1";
+  const conProductos = sp.get("productos") !== "0";
   const ids = (sp.get("ids") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   const ctx = await getTenantSupabaseFromAuth(request);
   if (!ctx) return new NextResponse("No autorizado", { status: 401 });
@@ -51,16 +53,16 @@ export async function GET(request: NextRequest, ctxParams: { params: Promise<{ i
     .from("cuentas_por_cobrar")
     .select("id, venta_id, numero_venta, fecha_emision, fecha_vencimiento, total, saldo, estado")
     .eq("empresa_id", empresaId).eq("cliente_id", id)
-    .in("estado", ["pendiente", "parcial", "vencido"])
-    .gt("saldo", 0.001)
     .order("fecha_emision", { ascending: true });
+  if (incluirPagadas) q = q.neq("estado", "anulado");
+  else q = q.in("estado", ["pendiente", "parcial", "vencido"]).gt("saldo", 0.001);
   if (ids.length > 0) q = q.in("id", ids);
   const cxcQ = await q;
   const cuentas = (cxcQ.data ?? []) as Record<string, unknown>[];
 
   const ventaIds = cuentas.map((r) => String(r.venta_id));
   const itemsPorVenta = new Map<string, Record<string, unknown>[]>();
-  if (ventaIds.length > 0) {
+  if (conProductos && ventaIds.length > 0) {
     const iq = await ctx.supabase
       .from("ventas_items")
       .select("venta_id, producto_nombre, sku, cantidad, presentacion_nombre, precio_venta, total_linea, created_at")
@@ -81,10 +83,30 @@ export async function GET(request: NextRequest, ctxParams: { params: Promise<{ i
   } catch { /* fallback */ }
   const negocio = (process.env.NEURA_CLIENT_NAME ?? "").trim() || (nombreEmpresa ?? "").trim() || "Ferretodo";
 
-  let totalGeneral = 0;
-  const bloques = cuentas.map((r) => {
+  const ESTADO_LBL: Record<string, string> = { pendiente: "Pendiente", parcial: "Parcial", pagado: "Pagado", vencido: "Vencido" };
+  const estadoDe = (r: Record<string, unknown>) => {
+    const venc = r.fecha_vencimiento ? String(r.fecha_vencimiento).slice(0, 10) : null;
+    const vig = r.estado === "pendiente" || r.estado === "parcial";
+    if (vig && venc != null && venc < hoy) return "Vencido";
+    return ESTADO_LBL[String(r.estado)] ?? String(r.estado ?? "");
+  };
+  let totalGeneral = 0, totalOriginal = 0, totalCobrado = 0;
+  for (const r of cuentas) {
+    const t = Number(r.total) || 0, sd = Number(r.saldo) || 0;
+    totalOriginal += t; totalCobrado += t - sd; totalGeneral += sd;
+  }
+  const resumenFilas = cuentas.map((r) => {
+    const t = Number(r.total) || 0, sd = Number(r.saldo) || 0;
+    return `<tr><td>${esc(r.numero_venta ?? "—")}</td><td>${fmtFecha(r.fecha_emision)}</td><td>${fmtFecha(r.fecha_vencimiento)}</td><td class="r">${fmtGs(t)}</td><td class="r">${fmtGs(t - sd)}</td><td class="r">${fmtGs(sd)}</td><td>${esc(estadoDe(r))}</td></tr>`;
+  }).join("");
+  const resumenTabla = cuentas.length > 0 ? `
+  <table style="margin-top:16px">
+    <thead><tr><th>Venta / Factura</th><th>Emisión</th><th>Vencimiento</th><th class="r">Monto original</th><th class="r">Cobrado</th><th class="r">Saldo</th><th>Estado</th></tr></thead>
+    <tbody>${resumenFilas}
+    <tr style="font-weight:800"><td colspan="3">Totales</td><td class="r">${fmtGs(totalOriginal)}</td><td class="r">${fmtGs(totalCobrado)}</td><td class="r">${fmtGs(totalOriginal - totalCobrado)}</td><td></td></tr></tbody>
+  </table>` : "";
+  const bloques = !conProductos ? "" : cuentas.map((r) => {
     const saldo = Number(r.saldo) || 0;
-    totalGeneral += saldo;
     const items = itemsPorVenta.get(String(r.venta_id)) ?? [];
     const filas = items.map((it) => `
       <tr>
@@ -97,7 +119,7 @@ export async function GET(request: NextRequest, ctxParams: { params: Promise<{ i
     <div class="venta">
       <div class="vhead">
         <span><b>${esc(r.numero_venta ?? "—")}</b> · Emisión ${fmtFecha(r.fecha_emision)} · Vence ${fmtFecha(r.fecha_vencimiento)}</span>
-        <span>Total ${fmtGs(r.total)}</span>
+        <span>Total ${fmtGs(r.total)} · Cobrado ${fmtGs((Number(r.total) || 0) - saldo)} · ${esc(estadoDe(r))}</span>
       </div>
       <table>
         <thead><tr><th class="r" style="width:60px">Cant.</th><th>Descripción</th><th class="r">Precio unit.</th><th class="r">Subtotal</th></tr></thead>
@@ -150,7 +172,8 @@ export async function GET(request: NextRequest, ctxParams: { params: Promise<{ i
     ${cliente.telefono ? `<p style="margin:2px 0;font-size:12px">Tel: ${esc(cliente.telefono)}</p>` : ""}
     ${cliente.direccion ? `<p style="margin:2px 0;font-size:12px">${esc(cliente.direccion)}</p>` : ""}
   </div>
-  ${bloques || `<p style="text-align:center;margin-top:20px">Sin ventas pendientes</p>`}
+  ${resumenTabla}
+  ${bloques || (cuentas.length === 0 ? `<p style="text-align:center;margin-top:20px">Sin ventas pendientes</p>` : "")}
   <p class="tot">Total general pendiente (${cuentas.length} venta${cuentas.length === 1 ? "" : "s"}): ${fmtGs(totalGeneral)}</p>
   <div class="legal">Detalle emitido para control interno/comercial. Documento no fiscal.</div>
 </div>
