@@ -199,6 +199,20 @@ export function EstadoCuentaClienteBlock({
 
   const sinCuentas = !loading && movs.length === 0;
 
+  // Selección de ventas pendientes para "Imprimir detalle".
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const esAbierta = (x: Mov) => x.estado !== "pagado" && x.estado !== "anulado" && x.saldo > 0.001;
+  const abiertas = movs.filter(esAbierta);
+  const seleccionadas = abiertas.filter((x) => seleccion.has(x.id));
+  const todasMarcadas = abiertas.length > 0 && seleccionadas.length === abiertas.length;
+  function toggleSel(id: string) {
+    setSeleccion((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  }
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
       {toast && (
@@ -220,14 +234,25 @@ export function EstadoCuentaClienteBlock({
             <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 ring-1 ring-red-200/80">{m.vencidas} venc.</span>
           ) : null}
         </button>
-        <a
-          href={`/api/clientes/${clienteId}/estado-cuenta/pdf?auto=1`}
-          target="_blank"
-          rel="noopener"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <Download className="h-3.5 w-3.5" /> Descargar
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/clientes/${clienteId}/estado-cuenta/detalle?auto=1${seleccionadas.length > 0 ? `&ids=${seleccionadas.map((x) => x.id).join(",")}` : ""}`}
+            target="_blank"
+            rel="noopener"
+            title="Un solo documento con las ventas pendientes, sus productos y el total general. Si marcás ventas, incluye solo esas."
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#4FAEB2] bg-white px-3 py-1.5 text-xs font-medium text-[#3F8E91] hover:bg-slate-50"
+          >
+            <Download className="h-3.5 w-3.5" /> Imprimir detalle{seleccionadas.length > 0 ? ` (${seleccionadas.length})` : ""}
+          </a>
+          <a
+            href={`/api/clientes/${clienteId}/estado-cuenta/pdf?auto=1`}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Download className="h-3.5 w-3.5" /> Descargar
+          </a>
+        </div>
       </div>
 
       {!abierto ? null : (
@@ -250,10 +275,19 @@ export function EstadoCuentaClienteBlock({
             <div className="p-8 text-center text-sm text-gray-500">El cliente no tiene cuentas pendientes.</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full min-w-[940px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-gray-500">
                   <tr>
-                    <th className="py-2.5 px-3 font-medium sm:px-4">Tipo</th>
+                    <th className="py-2.5 px-3 font-medium w-8 sm:px-4">
+                      <input
+                        type="checkbox"
+                        aria-label="Seleccionar todas"
+                        checked={todasMarcadas}
+                        disabled={abiertas.length === 0}
+                        onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(abiertas.map((x) => x.id)))}
+                      />
+                    </th>
+                    <th className="py-2.5 px-3 font-medium">Tipo</th>
                     <th className="py-2.5 px-3 font-medium">Venta</th>
                     <th className="py-2.5 px-3 font-medium">F. emisión</th>
                     <th className="py-2.5 px-3 font-medium">F. vencimiento</th>
@@ -272,6 +306,11 @@ export function EstadoCuentaClienteBlock({
                     return (
                       <tr key={x.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-3 sm:px-4">
+                          {esAbierta(x) ? (
+                            <input type="checkbox" aria-label={`Seleccionar ${x.numero_venta ?? "cuenta"}`} checked={seleccion.has(x.id)} onChange={() => toggleSel(x.id)} />
+                          ) : null}
+                        </td>
+                        <td className="py-2.5 px-3">
                           <span className="inline-flex items-center gap-1.5 text-xs text-slate-600"><span className="h-1.5 w-1.5 rounded-full bg-[#4FAEB2]" /> Crédito</span>
                         </td>
                         <td className="py-2.5 px-3 font-mono font-medium text-gray-800">
@@ -357,7 +396,7 @@ export function EstadoCuentaClienteBlock({
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-slate-200 bg-slate-50/90">
-                    <td colSpan={4} className="px-3 py-2.5 text-xs text-slate-500 sm:px-4">
+                    <td colSpan={5} className="px-3 py-2.5 text-xs text-slate-500 sm:px-4">
                       <span className="font-semibold text-slate-700">{m.cuentas}</span> cuenta{m.cuentas === 1 ? "" : "s"}
                     </td>
                     <td className="px-3 py-2.5 text-right">
