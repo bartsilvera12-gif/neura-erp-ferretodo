@@ -883,6 +883,13 @@ function VentaDetalleModal({ venta, onClose }: { venta: Venta; onClose: () => vo
           </div>
         </div>
 
+        {venta.observaciones ? (
+          <div className="px-5 pb-2 pt-3 text-sm">
+            <span className="font-semibold text-slate-700">Observación: </span>
+            <span className="whitespace-pre-wrap text-slate-600">{venta.observaciones}</span>
+          </div>
+        ) : null}
+
         {/* Totales */}
         <div className="border-t border-slate-100 px-5 py-4">
           <div className="ml-auto max-w-xs space-y-1 text-sm">

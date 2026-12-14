@@ -65,6 +65,9 @@ export interface Venta {
 
   fecha: string;             // ISO string, generado automáticamente
 
+  /** Observación libre cargada al registrar la venta. */
+  observaciones?: string | null;
+
   /** Nombre del usuario que registró la venta (auditoría). */
   usuario_nombre?: string | null;
 

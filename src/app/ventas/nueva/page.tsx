@@ -227,6 +227,7 @@ export default function NuevaVentaPage() {
   const [pagoReferencia, setPagoReferencia] = useState("");
   const [pagoTitular, setPagoTitular] = useState("");
   const [pagoObservacion] = useState("");
+  const [observacionVenta, setObservacionVenta] = useState("");
   // Modal de cobro (transferencia / tarjeta) + buscador de entidad.
   const [cobroModalOpen, setCobroModalOpen] = useState(false);
   const [entidadQuery, setEntidadQuery] = useState("");
@@ -1016,6 +1017,7 @@ export default function NuevaVentaPage() {
           metodo_pago:  pagoMixto ? "efectivo" : metodoPago, // el backend lo marca 'mixto' si aplica
           cliente_id:   clienteIdFinal || null,
           genera_nota_remision: !!clienteIdFinal && generaNotaRemision,
+          observaciones: observacionVenta.trim() || null,
           // Puente venta→factura: solo cuando la empresa está en modo 'sifen' y el
           // cajero eligió "Factura". El backend valida el modo de nuevo.
           emitir_factura: modoSifen && tipoDocumento === "factura",
@@ -1245,6 +1247,19 @@ export default function NuevaVentaPage() {
                   </label>
                 </div>
               )}
+            </div>
+
+            {/* Observación de la venta */}
+            <div>
+              <label className={labelClass}>Observación</label>
+              <textarea
+                value={observacionVenta}
+                onChange={(e) => setObservacionVenta(e.target.value)}
+                maxLength={4000}
+                rows={2}
+                placeholder="Aclaración o comentario de esta venta (opcional)"
+                className={inputClass}
+              />
             </div>
 
             {/* Condición: Contado / Crédito */}

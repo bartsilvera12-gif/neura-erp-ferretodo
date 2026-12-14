@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
     const ventasQ = await ctx.supabase
       .from("ventas")
       .select(
-        "id, empresa_id, numero_control, moneda, tipo_cambio, subtotal, monto_iva, total, tipo_venta, plazo_dias, metodo_pago, fecha, genera_nota_remision, nota_remision_numero, usuario_nombre, vendedor_reasignado_at, vendedor_reasignado_por, estado, anulada_at, anulada_motivo, factura_id, cliente_id"
+        "id, empresa_id, numero_control, moneda, tipo_cambio, subtotal, monto_iva, total, tipo_venta, plazo_dias, metodo_pago, fecha, genera_nota_remision, nota_remision_numero, usuario_nombre, vendedor_reasignado_at, vendedor_reasignado_por, estado, anulada_at, anulada_motivo, factura_id, cliente_id, observaciones"
       )
       .eq("empresa_id", empresaId)
       .order("fecha", { ascending: false })
@@ -212,6 +212,7 @@ export async function GET(request: NextRequest) {
         genera_nota_remision: (r as unknown as { genera_nota_remision?: boolean }).genera_nota_remision === true,
         nota_remision_numero: (r as unknown as { nota_remision_numero?: string | null }).nota_remision_numero ?? null,
         fecha: r.fecha,
+        observaciones: (r as unknown as { observaciones?: string | null }).observaciones ?? null,
         usuario_nombre: r.usuario_nombre ?? null,
         vendedor_reasignado_at: r.vendedor_reasignado_at ?? null,
         vendedor_reasignado_por: r.vendedor_reasignado_por ?? null,

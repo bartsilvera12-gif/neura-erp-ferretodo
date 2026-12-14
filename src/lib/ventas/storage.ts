@@ -119,7 +119,7 @@ export async function saveVenta(
         plazo_dias: datos.plazo_dias,
         metodo_pago: datos.metodo_pago,
         cliente_id: datos.cliente_id ?? null,
-        observaciones: null,
+        observaciones: datos.observaciones?.trim() || null,
         pedido_cocina: pedidoCocina ?? null,
         pago_detalle: pagoDetalle ?? null,
         pagos: Array.isArray(opts?.pagos) && opts.pagos.length > 0 ? opts.pagos : null,
