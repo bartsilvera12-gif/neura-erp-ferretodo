@@ -14,6 +14,7 @@ type ProductoLite = {
   nombre: string;
   sku: string;
   precio_venta: number;
+  costo: number;
   unidad_medida: string;
 };
 type ClienteLite = {
@@ -30,6 +31,7 @@ type Item = {
   cantidad: number;
   unidad_medida: string | null;
   precio_unitario: number;
+  costo: number | null;
   iva_tipo: IvaTipoPresupuesto;
   descuento: number;
 };
@@ -90,6 +92,7 @@ export default function NuevoPresupuestoPage() {
                 nombre: String(p.nombre),
                 sku: String(p.sku ?? ""),
                 precio_venta: Number(p.precio_venta) || 0,
+                costo: Number(p.costo_promedio) || 0,
                 unidad_medida: String(p.unidad_medida ?? "UNIDAD"),
               }))
           );
@@ -139,6 +142,7 @@ export default function NuevoPresupuestoPage() {
         cantidad: 1,
         unidad_medida: p.unidad_medida,
         precio_unitario: p.precio_venta,
+        costo: p.costo,
         iva_tipo: "10%",
         descuento: 0,
       },
@@ -156,6 +160,7 @@ export default function NuevoPresupuestoPage() {
         cantidad: 1,
         unidad_medida: null,
         precio_unitario: 0,
+        costo: null,
         iva_tipo: "10%",
         descuento: 0,
       },
@@ -339,6 +344,9 @@ export default function NuevoPresupuestoPage() {
                       </td>
                       <td className="py-2 px-2">
                         <input type="number" min="0" step="1" value={it.precio_unitario === 0 ? "" : it.precio_unitario} onChange={(e) => updItem(i, { precio_unitario: Number(e.target.value) })} className={inputClass} />
+                        {it.costo != null && (
+                          <p className="mt-1 text-xs text-gray-500">Costo: {fmtGs(it.costo)}</p>
+                        )}
                       </td>
                       <td className="py-2 px-2">
                         <select value={it.iva_tipo} onChange={(e) => updItem(i, { iva_tipo: e.target.value as IvaTipoPresupuesto })} className={`${inputClass} bg-white !px-2`}>
